@@ -65,7 +65,7 @@ const (
 
 var (
 	knownMethods = map[string]bool{"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true}
-	knownAuth    = map[string]bool{"": true, "none": true, "vm_fetch": true, "emak_api_bearer": true}
+	knownAuth    = map[string]bool{"": true, "none": true, "vm_fetch": true, "emak_api_bearer": true, "call_servers": true}
 	knownFields  = jsonFieldNames(reflect.TypeOf(Job{}))
 	// A Lua pattern class (%s, %d, %w…) in "expect" compiles as a Go regexp but matches only the
 	// literal text, so every attempt would "fail" after the server had already done the work.

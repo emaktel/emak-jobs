@@ -30,7 +30,7 @@ type worker struct {
 	maxAttempts int
 	doneKeep    time.Duration
 	statusFile  string
-	apiKey      string
+	creds       credentials
 	client      *http.Client
 
 	ctx      context.Context // cancelled on SIGTERM: nothing new is claimed and in-flight requests stop
@@ -371,7 +371,7 @@ func (w *worker) execute(j *Job) (bool, string) {
 	for k, v := range j.Headers {
 		req.Header.Set(k, v)
 	}
-	if err := authFor(j.Auth, w.apiKey, req); err != nil {
+	if err := authFor(j.Auth, w.creds, req); err != nil {
 		return false, "auth: " + err.Error()
 	}
 	resp, err := w.client.Do(req)
@@ -389,9 +389,16 @@ func (w *worker) execute(j *Job) (bool, string) {
 	return true, fmt.Sprintf("status %d", resp.StatusCode)
 }
 
+// credentials are the secrets the named auths use, from the process environment (the systemd
+// drop-in that loads /etc/emak/shared.env).
+type credentials struct {
+	apiKey            string // EMAK_API_KEY, for emak_api_bearer
+	callServersSecret string // CALL_SERVERS_SECRET, for call_servers
+}
+
 // authFor maps a job's named auth to credentials; secrets never live in job files. It runs on
 // every attempt, so a retried job is signed afresh.
-func authFor(name, apiKey string, req *http.Request) error {
+func authFor(name string, creds credentials, req *http.Request) error {
 	switch name {
 	case "", "none":
 		return nil
@@ -402,10 +409,16 @@ func authFor(name, apiKey string, req *http.Request) error {
 		}
 		return presignVoicemail(req, id, secret, time.Now())
 	case "emak_api_bearer": // recordings.lua: Authorization: Bearer <EMAK_API_KEY>
-		if apiKey == "" {
+		if creds.apiKey == "" {
 			return errors.New("EMAK_API_KEY missing from the environment")
 		}
-		req.Header.Set("Authorization", "Bearer "+apiKey)
+		req.Header.Set("Authorization", "Bearer "+creds.apiKey)
+		return nil
+	case "call_servers": // the app's /api/internal routes for the call servers (call_flow_sms.lua)
+		if creds.callServersSecret == "" {
+			return errors.New("CALL_SERVERS_SECRET missing from the environment")
+		}
+		req.Header.Set("x-call-servers-secret", creds.callServersSecret)
 		return nil
 	}
 	return fmt.Errorf("unknown auth %q", name)

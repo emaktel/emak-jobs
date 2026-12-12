@@ -31,6 +31,7 @@ FreeSWITCH Lua (www-data)                     emak-jobs (www-data, systemd)
 - **No secrets in the spool.** A job names its credential (`auth`) and the worker supplies it on every attempt:
   - `vm_fetch`: the voicemail storage routes, presigned (AWS SigV4 query form) with this server's own key from `EMAK_JOBS_VOICEMAIL_CREDENTIAL` (default `/etc/freeswitch/voicemail_storage_profile.xml`, the FreeSWITCH `http_cache` profile). See `voicemail_auth.go`.
   - `emak_api_bearer`: `Authorization: Bearer $EMAK_API_KEY`, from the process environment.
+  - `call_servers`: `x-call-servers-secret: $CALL_SERVERS_SECRET`, from the process environment: the call servers' one credential for the app's `/api/internal` routes (a call flow's Send SMS text).
   - `none` (or empty): no credential.
 
 ## Job files
@@ -87,6 +88,7 @@ Settings (environment; the unit sets them):
 | `EMAK_JOBS_DONE_KEEP_HOURS` | `24` |
 | `EMAK_JOBS_VOICEMAIL_CREDENTIAL` | `/etc/freeswitch/voicemail_storage_profile.xml` |
 | `EMAK_API_KEY` | none; only `emak_api_bearer` jobs need it |
+| `CALL_SERVERS_SECRET` | none; only `call_servers` jobs need it |
 
 ## Installing
 

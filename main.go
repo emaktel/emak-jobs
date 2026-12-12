@@ -94,9 +94,9 @@ func run() int {
 		maxAttempts: envInt("EMAK_JOBS_MAX_ATTEMPTS", 8),
 		doneKeep:    time.Duration(envInt("EMAK_JOBS_DONE_KEEP_HOURS", 24)) * time.Hour,
 		statusFile:  envOr("EMAK_JOBS_STATUS_FILE", "/run/emak-jobs/status.json"),
-		// From the systemd drop-in that loads /etc/emak/shared.env. Only emak_api_bearer jobs
-		// need it; the voicemail jobs sign with this box's own key.
-		apiKey: os.Getenv("EMAK_API_KEY"),
+		// From the systemd drop-in that loads /etc/emak/shared.env. Only emak_api_bearer and
+		// call_servers jobs need them; the voicemail jobs sign with this box's own key.
+		creds: credentials{apiKey: os.Getenv("EMAK_API_KEY"), callServersSecret: os.Getenv("CALL_SERVERS_SECRET")},
 		client: &http.Client{Transport: &http.Transport{
 			Proxy: http.ProxyFromEnvironment, MaxIdleConns: 32, MaxIdleConnsPerHost: 16, IdleConnTimeout: 90 * time.Second,
 		}},
@@ -105,8 +105,11 @@ func run() int {
 		queued:  map[string]bool{},
 		started: time.Now(),
 	}
-	if w.apiKey == "" {
+	if w.creds.apiKey == "" {
 		log.Printf("WARN EMAK_API_KEY is not set: emak_api_bearer jobs will fail until it is")
+	}
+	if w.creds.callServersSecret == "" {
+		log.Printf("WARN CALL_SERVERS_SECRET is not set: call_servers jobs will fail until it is")
 	}
 	log.Printf("emak-jobs %s starting spool=%s workers=%d max_attempts=%d", version, w.spool, w.workers, w.maxAttempts)
 	if err := w.start(); err != nil {

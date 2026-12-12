@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0
+
+- **The `call_servers` auth:** `x-call-servers-secret` set to `CALL_SERVERS_SECRET` from the process environment (the installer's drop-in loads `/etc/emak/shared.env`), the call servers' one credential for the app's `/api/internal` routes. Its first job is a call flow's Send SMS text (`call_flow_sms.lua` in the FusionPBX fork; contract example `testdata/jobs/call_flow_sms.json`). A job naming it while the secret is unset is retried with `auth: CALL_SERVERS_SECRET missing from the environment`, as `emak_api_bearer` is without its key.
+
 ## v1.0.0
 
 First release from this repository; previously built on each server from the FusionPBX fork.

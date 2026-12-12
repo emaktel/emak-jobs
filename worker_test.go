@@ -33,7 +33,7 @@ func newTestWorker(t *testing.T, handler http.HandlerFunc) (*testWorker, *httpte
 	ctx, cancel := context.WithCancel(context.Background())
 	w := &worker{
 		spool: filepath.Join(dir, "spool"), workers: 2, maxAttempts: 3, doneKeep: time.Hour,
-		statusFile: filepath.Join(dir, "status.json"), apiKey: "test-api-key", client: srv.Client(),
+		statusFile: filepath.Join(dir, "status.json"), creds: credentials{apiKey: "test-api-key", callServersSecret: "test-call-servers"}, client: srv.Client(),
 		ctx: ctx, queue: make(chan string, 100), queued: map[string]bool{}, started: time.Now(),
 	}
 	for _, d := range spoolDirs {
@@ -245,10 +245,28 @@ func TestBearerAuthFromEnvironmentKey(t *testing.T) {
 	if got.Load() != "Bearer test-api-key" {
 		t.Fatalf("Authorization = %v", got.Load())
 	}
-	tw.apiKey = ""
+	tw.creds.apiKey = ""
 	tw.process(tw.put(t, "new", "i", func(j *Job) { j.URL = srv.URL + "/i"; j.Auth = "emak_api_bearer" }))
 	if j := tw.job(t, "retry", "i"); j.LastError != "auth: EMAK_API_KEY missing from the environment" {
 		t.Fatalf("missing key: %+v", j)
+	}
+}
+
+func TestCallServersAuthFromEnvironmentSecret(t *testing.T) {
+	var header, authorization atomic.Value
+	tw, srv := newTestWorker(t, func(rw http.ResponseWriter, r *http.Request) {
+		header.Store(r.Header.Get("x-call-servers-secret"))
+		authorization.Store(r.Header.Get("Authorization"))
+		ok(rw, r)
+	})
+	tw.process(tw.put(t, "new", "c", func(j *Job) { j.URL = srv.URL + "/c"; j.Auth = "call_servers" }))
+	if header.Load() != "test-call-servers" || authorization.Load() != "" {
+		t.Fatalf("x-call-servers-secret = %v, Authorization = %v", header.Load(), authorization.Load())
+	}
+	tw.creds.callServersSecret = ""
+	tw.process(tw.put(t, "new", "d", func(j *Job) { j.URL = srv.URL + "/d"; j.Auth = "call_servers" }))
+	if j := tw.job(t, "retry", "d"); j.LastError != "auth: CALL_SERVERS_SECRET missing from the environment" {
+		t.Fatalf("missing secret: %+v", j)
 	}
 }
 
