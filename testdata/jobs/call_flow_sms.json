@@ -2,18 +2,14 @@
  "v": 1,
  "id": "00000000-0000-4000-8000-000000000014",
  "type": "http",
- "created": "2026-12-11T20:00:00Z",
+ "created": "2026-12-13T20:00:00Z",
  "attempts": 0,
- "label": "call_flow_sms 1c9b4a5f-6d7e-4f80-9b0c-1d2e3f4a5b6c send_sms:2d0c5b6a-7e8f-4091-8c1d-2e3f4a5b6c7d",
+ "label": "call_flow_sms 00000000-0000-4000-8000-000000000014",
  "method": "POST",
- "url": "https://api.example.com/api/internal/call_flows/sms",
+ "url": "https://api.example.com/api/internal/messages/00000000-0000-4000-8000-000000000014/send",
  "auth": "call_servers",
- "body_file": "/var/spool/emak-jobs/blobs/00000000-0000-4000-8000-000000000014.json",
- "original_body_file": "/tmp/call_flow_sms_00000000-0000-4000-8000-000000000014.json",
- "delete_body_file": true,
- "content_type": "application/json",
  "expect": "\"status\"",
  "timeout_s": 30,
- "log_ok": "[call_flow_sms] settled job 00000000-0000-4000-8000-000000000014",
- "log_fail": "[call_flow_sms] FAILED job 00000000-0000-4000-8000-000000000014"
+ "log_ok": "[call_flow_sms] settled message 00000000-0000-4000-8000-000000000014",
+ "log_fail": "[call_flow_sms] FAILED message 00000000-0000-4000-8000-000000000014"
 }
